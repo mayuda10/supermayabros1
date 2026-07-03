@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Super Maya Bros</title>
+
+https://cdn.jsdelivr.net/npm/phaser@3/dist/phaser.js
+</head>
+<body>
+
+<script>
+const config = {
+    type: Phaser.AUTO,
+    width: 1000,
+    height: 600,
+    physics: {
+        default: 'arcade',
+        arcade: {
+            gravity: { y: 800 },
+            debug: false
+        }
+    },
+    scene: {
+        preload,
+        create,
+        update
+    }
+};
+
+let player;
+let cursors;
+let coins;
+let enemies;
+let score = 0;
+let lives = 3;
+let scoreText;
+let livesText;
+
+new Phaser.Game(config);
+
+function preload() {
+
+    let g = this.add.graphics();
+
+    g.fillStyle(0xff0000);
+    g.fillRect(0,0,40,50);
+    g.generateTexture('player',40,50);
+
+    g.clear();
+    g.fillStyle(0xffd700);
+    g.fillCircle(15,15,15);
+    g.generateTexture('coin',30,30);
+
+    g.clear();
+    g.fillStyle(0x00aa00);
+    g.fillRect(0,0,40,40);
+    g.generateTexture('enemy',40,40);
+
+    g.clear();
+    g.fillStyle(0x8b4513);
+    g.fillRect(0,0,200,20);
+    g.generateTexture('platform',200,20);
+}
+
+function create() {
+
+    this.add.text(330,20,"SUPER MAYA BROS",{
+        fontSize:"32px",
+        color:"#000"
+    });
+
+    this.cameras.main.setBackgroundColor("#87CEEB");
+
+    const ground = this.physics.add.staticGroup();
+
+    ground.create(500,590,'platform').setScale(6,1).refreshBody();
+
+    ground.create(400,420,'platform');
+    ground.create(700,300,'platform');
+
+    player = this.physics.add.sprite(100,450,'player');
+    player.setCollideWorldBounds(true);
+
+    this.physics.add.collider(player,ground);
+
+    coins = this.physics.add.group();
+
+    coins.create(400,350,'coin');
+    coins.create(700,230,'coin');
+    coins.create(900,500,'coin');
+
+    enemies = this.physics.add.group();
+
+    enemies.create(500,550,'enemy');
+    enemies.create(850,550,'enemy');
+
+    this.physics.add.collider(enemies,ground);
+
+    this.physics.add.overlap(
+        player,
+        coins,
+        collectCoin,
+        null,
+        this
+    );
+
+    this.physics.add.overlap(
+        player,
+        enemies,
+        hitEnemy,
+        null,
+        this
+    );
+
+    scoreText = this.add.text(20,20,"Pontos: 0",{
+        fontSize:"24px",
+        color:"#000"
+    });
+
+    livesText = this.add.text(20,50,"Vidas: 3",{
+        fontSize:"24px",
+        color:"#000"
+    });
+
+    cursors = this.input.keyboard.createCursorKeys();
+
+    const flag = this.add.rectangle(
+        970,
+        500,
+        20,
+        150,
+        0xffffff
+    );
+
+    this.physics.add.existing(flag,true);
+
+    this.physics.add.overlap(
+        player,
+        flag,
+        ()=>{
+            alert("🏆 VOCÊ VENCEU!");
+            location.reload();
+        },
+        null,
+        this
+    );
+}
+
+function update() {
+
+    if(cursors.left.isDown){
+        player.setVelocityX(-250);
+    }
+    else if(cursors.right.isDown){
+        player.setVelocityX(250);
+    }
+    else{
+        player.setVelocityX(0);
+    }
+
+    if(cursors.up.isDown && player.body.touching.down){
+        player.setVelocityY(-500);
+    }
+}
+
+function collectCoin(player,coin){
+
+    coin.destroy();
+
+    score += 100;
+
+    scoreText.setText(
+        "Pontos: " + score
+    );
+}
+
+function hitEnemy(){
+
+    lives--;
+
+    livesText.setText(
+        "Vidas: " + lives
+    );
+
+    player.setPosition(100,450);
+
+    if(lives <= 0){
+
+        alert("💀 GAME OVER");
+
+        location.reload();
+    }
+}
+</script>
+
+</body>
+</html>let fase = 1;
+let boss;
+let bossLife = 10;function proximaFase(scene){
+
+    fase++;
+
+    if(fase === 2){
+
+        player.setPosition(100,450);
+
+        coins.clear(true,true);
+        enemies.clear(true,true);
+
+        coins.create(300,300,'coin');
+        coins.create(600,250,'coin');
+        coins.create(850,200,'coin');
+
+        enemies.create(400,550,'enemy');
+        enemies.create(700,550,'enemy');
+        enemies.create(900,550,'enemy');
+
+        alert("Fase 2!");
+    }
+
+    else if(fase === 3){
+
+        player.setPosition(100,450);
+
+        coins.clear(true,true);
+        enemies.clear(true,true);
+
+        for(let i=0;i<5;i++){
+            enemies.create(
+                300 + i*120,
+                550,
+                'enemy'
+            );
+        }
+
+        alert("Fase 3!");
+    }
+
+    else if(fase === 4){
+
+        iniciarBoss(scene);
+    }
+}function iniciarBoss(scene){
+
+    coins.clear(true,true);
+    enemies.clear(true,true);
+
+    bossLife = 10;
+
+    boss = scene.physics.add.sprite(
+        800,
+        500,
+        'enemy'
+    );
+
+    boss.setScale(3);
+
+    scene.physics.add.overlap(
+        player,
+        boss,
+        atacarBoss,
+        null,
+        scene
+    );
+
+    alert("CHEFÃO FINAL!");
+}function atacarBoss(player,boss){
+
+    if(player.body.velocity.y > 0){
+
+        bossLife--;
+
+        player.setVelocityY(-300);
+
+        console.log(
+            "Vida do Chefão: " + bossLife
+        );
+
+        if(bossLife <= 0){
+
+            boss.destroy();
+
+            alert(
+                "🏆 PARABÉNS! VOCÊ ZEROU O JOGO!"
+            );
+
+            location.reload();
+        }
+    }
+}this.physics.add.overlap(
+    player,
+    flag,
+    ()=>{
+        proximaFase(this);
+    },
+    null,
+    this
+);if(boss){
+
+    if(player.x < boss.x){
+        boss.setVelocityX(-100);
+    }
+    else{
+        boss.setVelocityX(100);
+    }
+}class MenuScene extends Phaser.Scene {
+
+    constructor(){
+        super("MenuScene");
+    }
+
+    create(){
+
+        this.cameras.main.setBackgroundColor("#87CEEB");
+
+        this.add.text(
+            250,
+            120,
+            "SUPER MAYA BROS",
+            {
+                fontSize:"48px",
+                color:"#000",
+                fontStyle:"bold"
+            }
+        );
+
+        this.add.text(
+            330,
+            220,
+            "▶ JOGAR",
+            {
+                fontSize:"36px",
+                backgroundColor:"#00aa00",
+                padding:{
+                    x:20,
+                    y:10
+                }
+            }
+        )
+        .setInteractive()
+        .on("pointerdown",()=>{
+
+            this.scene.start("GameScene");
+
+        });
+
+        this.add.text(
+            280,
+            320,
+            "Use ← → para andar",
+            {
+                fontSize:"24px",
+                color:"#000"
+            }
+        );
+
+        this.add.text(
+            300,
+            360,
+            "Use ↑ para pular",
+            {
+                fontSize:"24px",
+                color:"#000"
+            }
+        );
+
+        this.add.text(
+            250,
+            500,
+            "Clique em JOGAR para começar",
+            {
+                fontSize:"20px",
+                color:"#333"
+            }
+        );
+    }
+}class GameScene extends Phaser.Scene {
+
+    constructor(){
+        super("GameScene");
+    }
+
+    preload(){
+
+        // seu preload atual
+
+    }
+
+    create(){
+
+        // seu create atual
+
+    }
+
+    update(){
+
+        // seu update atual
+
+    }
+}const config = {
+
+    type: Phaser.AUTO,
+
+    width: 1000,
+
+    height: 600,
+
+    physics: {
+        default: 'arcade',
+        arcade: {
+            gravity: { y: 800 },
+            debug: false
+        }
+    },
+
+    scene:[
+        MenuScene,
+        GameScene
+    ]
+
+};
+
+new Phaser.Game(config);this.tweens.add({
+    targets: titulo,
+    y: 150,
+    duration: 1200,
+    yoyo: true,
+    repeat: -1
+});
